@@ -9,7 +9,7 @@ mod d11;
 mod d12;
 
 fn main() {
-    let d = 11;
+    let d = 10;
     let time = true;
     let f = match d {
         4 => d4::main,

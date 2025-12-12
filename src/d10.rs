@@ -29,27 +29,30 @@ pub fn main() {
     }).sum();
     println!("{a1}");
     let a2: u64 = ms.iter().map(|(_, bs, js)| {
-        let solver = z3::Solver::new();
+        let opt = z3::Optimize::new();
         let p = (0..bs.len())
             .map(|i| z3::ast::Int::fresh_const(&i.to_string()))
             .collect::<Vec<_>>();
         js.iter()
             .enumerate()
             .for_each(|(ji, j)| {
-                solver.assert(bs.iter()
+                opt.assert(&bs.iter()
                     .enumerate()
                     .filter_map(|(i, b)|
                         b.contains(&ji).then_some(&p[i]))
                     .sum::<z3::ast::Int>().eq(*j));
             });
         p.iter()
-            .for_each(|v| solver.assert(v.ge(0)));
-        let best = solver.solutions(p, true)
-            .map(|s| s.iter()
-                .map(z3::ast::Int::as_u64)
-                .map(Option::unwrap)
-                .sum::<u64>())
-            .min().unwrap();
+            .for_each(|v| opt.assert(&v.ge(0)));
+        let sum: z3::ast::Int = p.iter().sum();
+        opt.minimize(&sum);
+        assert_eq!(opt.check(&[]), z3::SatResult::Sat);
+        let best = opt.get_model()
+            .unwrap()
+            .eval(&sum, true)
+            .unwrap()
+            .as_u64()
+            .unwrap();
         println!("best: {best}");
         best
     }).sum();
